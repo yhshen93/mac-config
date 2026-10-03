@@ -56,15 +56,15 @@ is_valid_symlink() {
   [[ -L "$target" && "${target:A}" == "${expected:A}" ]]
 }
 
-# Keep the original file or link, including dangling links, beside its destination.
-backup_target() {
-  local target="$1" backup_dir
-  backup_dir="$(mktemp -d "${target}.bak.XXXXXX")" || return 1
-  if ! mv "$target" "$backup_dir/original"; then
-    rmdir "$backup_dir"
+# Remove only the managed file or link, never a real directory or link target.
+remove_target() {
+  local target="$1"
+  if [[ -d "$target" && ! -L "$target" ]]; then
+    log_error "配置文件目标是目录，拒绝删除: $target"
     return 1
   fi
-  log_info "备份: $target -> $backup_dir/original"
+  rm -f -- "$target" || return 1
+  log_info "已移除旧配置: $target"
 }
 
 # Old setup versions linked whole application directories. Materialize their
@@ -73,7 +73,7 @@ prepare_config_directory() {
   local directory="$1" temporary
   [[ -L "$directory" ]] || return 0
   if $DRY_RUN; then
-    log_info "[dry-run] 将保留目录内容并备份旧目录链接: $directory"
+    log_info "[dry-run] 将保留目录内容并移除旧目录链接: $directory"
     return 0
   fi
   temporary="$(mktemp -d "${directory}.migrate.XXXXXX")" || return 1
@@ -87,6 +87,6 @@ prepare_config_directory() {
     rmdir "$temporary"
     return 1
   fi
-  backup_target "$directory" || return 1
+  remove_target "$directory" || return 1
   mv "$temporary" "$directory"
 }

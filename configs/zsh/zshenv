@@ -1,5 +1,12 @@
 # Keep user-installed commands available without selecting any runtimes.
 typeset -U path PATH
+# Non-login shells do not read .zprofile. Keep Homebrew tools available there
+# too, without running `brew shellenv` for every shell invocation.
+if [[ -x /opt/homebrew/bin/brew ]]; then
+    path=(/opt/homebrew/bin /opt/homebrew/sbin "${path[@]}")
+elif [[ -x /usr/local/bin/brew ]]; then
+    path=(/usr/local/bin /usr/local/sbin "${path[@]}")
+fi
 path=("$HOME/.local/bin" "$HOME/.bun/bin" "$HOME/.cargo/bin" "$HOME/go/bin" /usr/local/go/bin "${path[@]}")
 export PATH
 

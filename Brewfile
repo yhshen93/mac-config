@@ -36,7 +36,6 @@ cask "aerospace"
 cask "cc-switch"
 cask "claude-code"
 cask "codex"
-cask "alacritty"
 cask "ghostty"
 cask "zed"
 

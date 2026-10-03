@@ -30,14 +30,18 @@ sync_file() {
     log_info "已就绪: $target"
     return 0
   fi
+  if [[ -d "$target" && ! -L "$target" ]]; then
+    log_error "配置文件目标是目录，拒绝删除: $target"
+    return 1
+  fi
   if $DRY_RUN; then
-    [[ ! -e "$target" && ! -L "$target" ]] || log_info "[dry-run] 将备份: $target"
+    [[ ! -e "$target" && ! -L "$target" ]] || log_info "[dry-run] 将移除旧配置: $target"
     log_info "[dry-run] 将链接: $target -> $source"
     return 0
   fi
   mkdir -p "${target:h}" || return 1
   if [[ -e "$target" || -L "$target" ]]; then
-    backup_target "$target" || return 1
+    remove_target "$target" || return 1
   fi
   ln -s "$source" "$target" || return 1
   log_info "已链接: $target -> $source"

@@ -19,12 +19,13 @@ cd ~/mac-config
 
 根目录的 `setup.sh` 是兼容入口，实际调用 `scripts/setup.sh`。初始化只支持 macOS，依次完成：
 
-1. 检查并安装 Homebrew，识别 Apple Silicon 或 Intel 的安装路径。
-2. 从 `Brewfile` 读取 tap 和软件声明，安装并检查依赖。
-3. 将配置源文件逐个链接到用户目录，备份需要替换的已有配置。
-4. 将 Homebrew zsh 注册为默认 shell。
-5. 安装 TPM 及 `.tmux.conf` 声明的插件，准备 Sheldon 插件。
-6. 运行 `doctor` 检查安装与配置结果。
+1. 先同步 zsh、Sheldon 和 Starship 配置，修复旧布局留下的链接。
+2. 检查并安装 Homebrew，识别 Apple Silicon 或 Intel 的安装路径。
+3. 从 `Brewfile` 读取 tap 和软件声明，安装并检查依赖。
+4. 将其余配置源文件逐个链接到用户目录，直接移除需要替换的旧配置，不创建备份。
+5. 将 Homebrew zsh 注册为默认 shell。
+6. 安装 TPM 及 `.tmux.conf` 声明的插件，准备 Sheldon 插件。
+7. 运行 `doctor` 检查安装与配置结果。
 
 安装 Homebrew 等步骤可能需要系统密码，首次使用应用仍需自行完成登录和 macOS 权限授权。完成后重新打开终端。
 
@@ -33,6 +34,8 @@ cd ~/mac-config
 ## 软件与运行时
 
 软件清单以 [Brewfile](Brewfile) 为准，包含现有终端、编辑器、窗口管理工具，以及通用 CLI 和 AI 工具。字体只安装 JetBrains Mono Nerd Font。Bifrost、Zellij 和 OpenCode 不在安装与配置管理范围内。
+
+Alacritty 不再通过 Homebrew 安装；仓库保留其配置供手动安装时使用。已通过 Homebrew 安装的旧版本可用 `brew uninstall --cask alacritty` 移除。
 
 保留 fnm，并引入 `mise`；仓库中的 `mise` 工具列表为空。初始化不会安装或选择默认 Node.js、Go、Python 版本，按项目需要自行配置。个人仓库不配置公司认证。
 
@@ -91,9 +94,9 @@ mac-config/
 ./scripts/collect.sh -f zsh tmux
 ```
 
-`sync` 按文件创建链接，正确的现有链接会跳过。需要替换的普通文件或其他链接会移动到原路径旁的 `.bak.<唯一标识>/original`；请保留备份，确认配置生效后再自行清理。普通配置通过链接编辑后会直接反映在仓库中，可用 `git diff` 检查。
+`sync` 按文件创建链接，正确的现有链接会跳过。需要替换的普通文件或其他链接会直接移除，不创建备份；移除链接不会删除其目标。若文件目标意外为真实目录，同步会报错并保留该目录。普通配置通过链接编辑后会直接反映在仓库中，可用 `git diff` 检查。
 
-对于旧版留下的 Sheldon、Alacritty、Ghostty 等目录链接，`sync` 会先备份链接，将目录内已有内容复制到本机真实目录，再同步声明的文件，保留未管理的内容。
+对于旧版留下的 Sheldon、Alacritty、Ghostty 等目录链接，`sync` 会先将目录内已有内容复制到本机真实目录，再移除旧链接并同步声明的文件，保留未管理的内容。原链接指向的目录保持不变。
 
 `collect` 只收集映射表声明的配置文件，不扫描整个用户目录或应用数据目录。Zed 生成配置不能反向收集，应直接修改基础配置或本地覆盖。提交前检查差异，避免将本机路径、认证信息写进配置源文件。
 
@@ -130,4 +133,15 @@ Zed 使用 `configs/zed/settings.json` 作为基础配置，与本地覆盖递�
 
 配置源文件已统一移动到 `configs/`。旧版生成的符号链接可能仍指向根目录旧文件或旧的整个配置目录；这些链接不会随 Git 中的文件移动自动更新。
 
-更新前先备份当前配置及需要保留的应用数据，记录旧链接目标；需要保留的内容应复制到仓库外，避免合并时旧源文件被删除后链接失效。更新后先运行 `sync --dry-run` 和 `doctor`，确认旧链接与冲突，再按需要恢复或重新链接。尤其不要将真实配置永久链接到随后会删除的开发 worktree，也不要直接删除仍被符号链接引用的仓库目录。
+更新后先运行 `sync --dry-run` 和 `doctor`，确认旧链接与冲突，再运行 `sync` 重新链接。同步会直接替换受管理的旧配置；需要长期保留的机器专属设置应放入上述本地覆盖文件。尤其不要将真实配置永久链接到随后会删除的开发 worktree，也不要直接删除仍被符号链接引用的仓库目录。
+
+如果提示符或插件消失，先修复 shell 配置，再安装插件，无需重新安装全部软件：
+
+```bash
+./scripts/sync.sh zsh sheldon starship
+zsh -lc 'sheldon lock'
+./scripts/doctor.sh zsh sheldon starship
+exec zsh -l
+```
+
+`.zshenv` 为登录和非登录 shell 提供 Homebrew 命令路径，`.zprofile` 完成登录环境初始化，`.zshrc` 加载交互插件与提示符。

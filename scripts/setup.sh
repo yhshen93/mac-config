@@ -40,6 +40,8 @@ fi
 
 if $DRY_RUN; then
   log_info "[dry-run] 检查 Command Line Tools；缺失时提示运行 xcode-select --install"
+  log_info "[dry-run] 先修复 zsh、Sheldon 和 Starship 配置链接，避免软件安装失败阻塞 shell 配置迁移"
+  /bin/zsh "${SCRIPT_DIR}/sync.sh" --dry-run zsh sheldon starship
   log_info "[dry-run] 从 PATH、/opt/homebrew/bin/brew、/usr/local/bin/brew 查找 Homebrew，缺失时安装"
   log_info "[dry-run] 从 $BREWFILE 读取 tap，添加并信任后执行 brew bundle install / check"
   /bin/zsh "${SCRIPT_DIR}/sync.sh" --dry-run
@@ -54,6 +56,11 @@ if ! xcode-select -p &>/dev/null; then
   log_error "未找到 Command Line Tools。请运行 xcode-select --install，安装完成后重新运行 ./setup.sh"
   exit 1
 fi
+
+# Repair links from the old repository layout even if package installation fails.
+# These configurations only require the system zsh; Zed is synced after Bun installs.
+log_info "先同步 shell 配置..."
+/bin/zsh "${SCRIPT_DIR}/sync.sh" zsh sheldon starship
 
 find_brew() {
   if command -v brew &>/dev/null; then
@@ -99,7 +106,10 @@ if [[ ! -x "$target_zsh" ]]; then
   log_error "未找到 Homebrew zsh: $target_zsh"
   exit 1
 fi
-if [[ "${SHELL:-}" == "$target_zsh" ]]; then
+# $SHELL in an existing terminal may still contain the previous login shell.
+current_shell="$(dscl . -read "/Users/$(id -un)" UserShell 2>/dev/null | awk '$1 == "UserShell:" { print $2 }' || true)"
+current_shell="${current_shell:-${SHELL:-}}"
+if [[ "$current_shell" == "$target_zsh" ]]; then
   log_skip "zsh 已是默认 shell: $target_zsh"
 else
   if ! grep -Fxq "$target_zsh" /etc/shells; then
