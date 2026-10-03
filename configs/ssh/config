@@ -1,5 +1,6 @@
+Include ~/.ssh/config.local
+
 Host github.com
     Hostname ssh.github.com
     Port 443
-    User ChrisShen93
-    IdentityFile ~/.ssh/github
+    User git

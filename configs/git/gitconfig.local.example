@@ -1,0 +1,4 @@
+# Copy to ~/.gitconfig.local to override settings on this Mac.
+# The shared configuration keeps your personal Git identity.
+# [user]
+#     email = another-address@example.com

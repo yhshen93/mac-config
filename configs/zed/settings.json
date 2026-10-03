@@ -36,15 +36,6 @@
     "light": "One Light",
     "dark": "Catppuccin Frappé",
   },
-  "agent_servers": {
-    "OpenCode": {
-      "type": "custom",
-      "command": "opencode",
-      "args": [
-        "acp"
-      ],
-    },
-  },
   "ui_font_family": "JetBrainsMono Nerd Font",
   "buffer_font_family": "JetBrainsMono Nerd Font",
 }

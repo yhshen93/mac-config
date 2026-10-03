@@ -1,0 +1,3 @@
+# Copy to ~/.zshrc.local for interactive settings specific to this Mac.
+# This file is loaded after plugins, tool integrations and the prompt.
+# alias projects='cd ~/projects'

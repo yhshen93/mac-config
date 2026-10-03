@@ -1,0 +1,22 @@
+# Support both Apple Silicon and Intel Homebrew installations.
+if [[ -x /opt/homebrew/bin/brew ]]; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+elif [[ -x /usr/local/bin/brew ]]; then
+    eval "$(/usr/local/bin/brew shellenv)"
+elif command -v brew >/dev/null 2>&1; then
+    eval "$(brew shellenv)"
+fi
+
+export LANG=en_US.UTF-8
+export LC_ALL=en_US.UTF-8
+export LC_CTYPE=en_US.UTF-8
+
+# Optional machine-specific settings, including Homebrew mirrors.
+if [[ -r "$HOME/.zprofile.local" ]]; then
+    source "$HOME/.zprofile.local"
+fi
+
+# OrbStack integration is optional.
+if [[ -r "$HOME/.orbstack/shell/init.zsh" ]]; then
+    source "$HOME/.orbstack/shell/init.zsh"
+fi

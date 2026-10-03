@@ -1,0 +1,4 @@
+# Copy to ~/.ssh/config.local and adjust the key path for this Mac.
+# Keep this local file and all private keys outside the repository.
+Host github.com
+    IdentityFile ~/.ssh/github

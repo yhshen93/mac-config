@@ -1,0 +1,3 @@
+# Node stays with fnm. Select other runtimes explicitly when needed.
+# Bootstrap does not install Node, Go, Python or other language runtimes.
+[tools]

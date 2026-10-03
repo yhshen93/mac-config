@@ -1,0 +1,15 @@
+.DS_Store
+/.worktrees/
+*.bak.*
+*.migrate.*
+*.collect.*
+*.swp
+*.swo
+.secrets/
+*.local
+*.local.json
+*.local.toml
+node_modules/
+/configs/zed/prompts/
+/configs/zed/conversations/
+/configs/sheldon/plugins.lock
