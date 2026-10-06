@@ -7,7 +7,7 @@ tap "nikitabobko/tap"
 tap "farion1231/ccswitch"
 tap "oven-sh/bun"
 
-# Shell、CLI 与运行时管理器（不预装默认语言运行时）
+# Shell、CLI 与运行时管理器（setup 随后通过 fnm / mise 安装默认语言运行时）
 brew "zsh"
 brew "oven-sh/bun/bun"
 brew "coreutils"

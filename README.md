@@ -23,9 +23,11 @@ cd ~/mac-config
 2. 检查并安装 Homebrew，识别 Apple Silicon 或 Intel 的安装路径。
 3. 从 `Brewfile` 读取 tap 和软件声明，安装并检查依赖。
 4. 将其余配置源文件逐个链接到用户目录，直接移除需要替换的旧配置，不创建备份。
-5. 将 Homebrew zsh 注册为默认 shell。
-6. 安装 TPM 及 `.tmux.conf` 声明的插件，准备 Sheldon 插件。
-7. 运行 `doctor` 检查安装与配置结果。
+5. 通过 fnm 安装当时最新的 Node.js LTS，通过 mise 安装当时最新稳定版 Go 和 Python，设置为当前用户的默认运行时。
+6. 将 AstroNvim 配置仓库克隆到 Neovim 配置目录，或复用已有的同源仓库。
+7. 将 Homebrew zsh 注册为默认 shell。
+8. 安装 TPM 及 `.tmux.conf` 声明的插件，准备 Sheldon 插件。
+9. 运行 `doctor` 检查软件、配置及运行时结果。
 
 安装 Homebrew 等步骤可能需要系统密码，首次使用应用仍需自行完成登录和 macOS 权限授权。完成后重新打开终端。
 
@@ -37,9 +39,41 @@ cd ~/mac-config
 
 Alacritty 不再通过 Homebrew 安装；仓库保留其配置供手动安装时使用。已通过 Homebrew 安装的旧版本可用 `brew uninstall --cask alacritty` 移除。
 
-保留 fnm，并引入 `mise`；仓库中的 `mise` 工具列表为空。初始化不会安装或选择默认 Node.js、Go、Python 版本，按项目需要自行配置。个人仓库不配置公司认证。
+Node.js 由 fnm 管理，Go 和 Python 由 mise 管理。Node.js 使用最新 LTS；Go 和 Python 没有官方 LTS 发布通道，因此使用各自最新稳定版，不选择预发布版本。`configs/mise/config.toml` 用 `latest` 声明 Go 和 Python，安装逻辑在 `scripts/runtimes.sh` 中维护。
 
-Neovim 软件由 Brewfile 安装，编辑器配置可自行参考现有的 [AstroNvim 配置仓库](https://github.com/ChrisShen93/astronvim_config)。初始化不会自动克隆它或覆盖 `~/.config/nvim`。
+每次执行 setup 或运行时安装脚本都会查询当时的最新版本，安装缺失版本，并更新当前用户的默认版本；已经安装的旧版本会保留。重复运行可能升级默认运行时，不会自动安装项目的 npm、Go 或 Python 依赖。普通 shell 启动只加载已安装版本，不下载或更新运行时。项目自己的 `.node-version`、`.nvmrc` 或 mise 配置仍可覆盖全局默认版本。macOS 自带的 `/usr/bin/python3` 等系统文件保持不变。个人仓库不配置公司认证。
+
+现有机器可只同步相关配置并安装运行时，无需重新执行全部 bootstrap：
+
+```bash
+./scripts/sync.sh zsh mise
+./scripts/runtimes.sh --dry-run
+./scripts/runtimes.sh
+./scripts/doctor.sh runtimes
+exec zsh -l
+```
+
+`--dry-run` 只展示计划，不联网解析最新版本，也不安装或更改默认版本。完成后重新打开终端，或执行 `exec zsh -l` 让当前 shell 使用更新后的默认版本。
+
+Neovim 软件由 Brewfile 安装。setup 在运行时准备完成后，通过 `scripts/nvim.sh` 将 [AstroNvim 配置仓库](https://github.com/yhshen93/astronvim_config) 克隆到 `${XDG_CONFIG_HOME:-$HOME/.config}/nvim`，默认即 `~/.config/nvim`。新克隆使用 HTTPS，无需预先配置 GitHub SSH 密钥；配置保留为独立 Git 仓库，不由 `sync` 或 `collect` 管理。
+
+已有同源 Git 仓库会直接复用，包括使用 SSH origin 的仓库，并保留当前分支、提交和未提交修改。脚本不会自动 pull、reset 或覆盖文件。已有目录或链接无法确认为该配置仓库时会报错并保留原内容，需要自行处理冲突后重试。
+
+```bash
+# 只预览 Neovim 配置初始化；不联网、不写入
+./scripts/nvim.sh --dry-run
+
+# 单独初始化或复用配置仓库
+./scripts/nvim.sh
+
+# 只读检查 Neovim 命令、配置入口和仓库来源
+./scripts/nvim.sh --check
+./scripts/doctor.sh nvim
+```
+
+修改配置部署逻辑后，可运行 `./tests/nvim-setup.sh`。测试使用临时 Git 仓库离线验证新克隆、已有修改保留、仓库来源和路径冲突，不会启动 Neovim 或修改本机配置。
+
+运行时安装为 Mason 提供 `node`、`npm`、`go`、`python3` 及 Python 的 pip、venv 支持。setup 准备软件、运行时和配置仓库；Neovim 插件、LSP、格式化器和调试器由首次启动 Neovim 时的配置流程安装。完成 setup 后重新打开终端并运行 `nvim`；已有 AstroNvim 配置的机器可执行 `:MasonToolsInstall` 重试缺失工具。
 
 ## 目录结构
 
@@ -49,12 +83,16 @@ mac-config/
 ├── setup.sh                    # 兼容入口
 ├── scripts/
 │   ├── setup.sh                # 新机初始化
+│   ├── runtimes.sh             # 安装最新 Node LTS、稳定版 Go / Python
+│   ├── nvim.sh                 # 初始化或检查独立 AstroNvim 配置仓库
 │   ├── lib.sh                  # 共享函数与工具映射
 │   ├── sync.sh                 # 仓库 → 用户目录
 │   ├── collect.sh              # 用户目录 → 仓库
 │   ├── doctor.sh               # 只读检查
 │   ├── zed-settings.sh         # Zed 配置生成入口
 │   └── merge-jsonc.ts          # 基础配置与本地覆盖合并
+├── tests/
+│   └── nvim-setup.sh           # Neovim 配置部署离线回归测试
 └── configs/
     ├── zsh/
     ├── git/
@@ -85,6 +123,8 @@ mac-config/
 # 只读检查全部配置，或只检查指定工具
 ./scripts/doctor.sh
 ./scripts/doctor.sh zsh tmux
+./scripts/doctor.sh runtimes
+./scripts/doctor.sh nvim
 
 # 预览将从本机收集的配置
 ./scripts/collect.sh --dry-run
@@ -100,7 +140,7 @@ mac-config/
 
 `collect` 只收集映射表声明的配置文件，不扫描整个用户目录或应用数据目录。Zed 生成配置不能反向收集，应直接修改基础配置或本地覆盖。提交前检查差异，避免将本机路径、认证信息写进配置源文件。
 
-`doctor` 无参数时检查完整 Brewfile 和全部配置链接；指定工具时只检查所选配置及相关检查项。发现缺失或错误时返回非零状态，不会自动修复。
+`doctor` 无参数时检查完整 Brewfile、全部配置链接、运行时和 Neovim 配置仓库；指定工具时只检查所选配置及相关检查项。`runtimes` 和 `nvim` 是 doctor 专用检查项，不适用于 `sync` 或 `collect`。前者检查默认运行时的命令路径、版本及 Python 的 pip、venv 支持；后者检查 Neovim 命令、`init.lua` 配置入口、仓库根目录和来源，不启动 Neovim 或安装插件。检查不联网查询最新发布版本，不会自动安装或修复；发现缺失或错误时返回非零状态。
 
 ## 本地覆盖
 
@@ -144,4 +184,4 @@ zsh -lc 'sheldon lock'
 exec zsh -l
 ```
 
-`.zshenv` 为登录和非登录 shell 提供 Homebrew 命令路径，`.zprofile` 完成登录环境初始化，`.zshrc` 加载交互插件与提示符。
+`.zshenv` 为登录和非登录 zsh 提供 Homebrew、fnm 默认 Node 和 mise shims 的命令路径，`.zprofile` 完成登录环境初始化，`.zshrc` 激活 fnm / mise 的项目版本切换，并加载交互插件与提示符。

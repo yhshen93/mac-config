@@ -15,7 +15,7 @@ else
     export EDITOR=vim
 fi
 
-# No runtimes are selected in the shared mise configuration.
+# mise manages the default Go/Python versions and project-specific overrides.
 if command -v mise >/dev/null 2>&1; then
     eval "$(mise activate zsh)"
 fi

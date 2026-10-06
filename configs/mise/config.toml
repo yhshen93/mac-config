@@ -1,3 +1,5 @@
-# Node stays with fnm. Select other runtimes explicitly when needed.
-# Bootstrap does not install Node, Go, Python or other language runtimes.
+# Node stays with fnm. Go and Python have no official LTS channel.
+# scripts/runtimes.sh resolves and installs the latest stable releases at setup time.
 [tools]
+go = "latest"
+python = "latest"

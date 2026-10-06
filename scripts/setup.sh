@@ -1,5 +1,5 @@
 #!/bin/bash
-# 新 Mac 一键初始化；运行时版本由使用者自行选择。
+# 新 Mac 一键初始化，安装当时最新的 Node LTS 和 Go/Python 稳定版。
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -16,7 +16,8 @@ usage() {
       ./scripts/setup.sh [--dry-run]
 
 安装 Brewfile 软件、同步配置并安装 tmux / Sheldon 插件。
-不会安装默认 Node、Go 或 Python 运行时，也不会配置公司认证。
+安装并设置默认 Node LTS、Go/Python 最新稳定版；不配置公司认证。
+缺失时克隆 Neovim 配置，已有同源仓库直接复用。
 
 选项:
   -n, --dry-run   显示计划，不安装、不联网、不写入
@@ -45,6 +46,8 @@ if $DRY_RUN; then
   log_info "[dry-run] 从 PATH、/opt/homebrew/bin/brew、/usr/local/bin/brew 查找 Homebrew，缺失时安装"
   log_info "[dry-run] 从 $BREWFILE 读取 tap，添加并信任后执行 brew bundle install / check"
   /bin/zsh "${SCRIPT_DIR}/sync.sh" --dry-run
+  /bin/bash "${SCRIPT_DIR}/runtimes.sh" --dry-run
+  /bin/bash "${SCRIPT_DIR}/nvim.sh" --dry-run
   log_info "[dry-run] 将 Homebrew zsh 注册为默认 shell（需要时使用 sudo / chsh）"
   log_info "[dry-run] 缺失时克隆 TPM，然后执行 ~/.tmux/plugins/tpm/bin/install_plugins"
   log_info "[dry-run] 执行 sheldon lock --update"
@@ -100,6 +103,12 @@ log_info "通过 Brewfile 安装软件..."
 
 log_info "同步配置..."
 /bin/zsh "${SCRIPT_DIR}/sync.sh"
+
+log_info "安装默认语言运行时..."
+/bin/bash "${SCRIPT_DIR}/runtimes.sh"
+
+log_info "初始化 Neovim 配置..."
+/bin/bash "${SCRIPT_DIR}/nvim.sh"
 
 target_zsh="$("$BREW" --prefix)/bin/zsh"
 if [[ ! -x "$target_zsh" ]]; then

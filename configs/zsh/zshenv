@@ -1,4 +1,4 @@
-# Keep user-installed commands available without selecting any runtimes.
+# Keep user-installed commands available in interactive and non-interactive shells.
 typeset -U path PATH
 # Non-login shells do not read .zprofile. Keep Homebrew tools available there
 # too, without running `brew shellenv` for every shell invocation.
@@ -14,3 +14,29 @@ export PATH
 if [[ -r "$HOME/.zshenv.local" ]]; then
     source "$HOME/.zshenv.local"
 fi
+
+# Reapply after login-shell path_helper / brew shellenv as well. Resolve fnm's
+# current and legacy data directories without spawning a version manager.
+mac_config_runtime_path() {
+    local fnm_root="${FNM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}"
+    local mise_root="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}"
+    if [[ -z "${FNM_DIR:-}" && ! -d "$fnm_root" ]]; then
+        if [[ -d "$HOME/.fnm" ]]; then
+            fnm_root="$HOME/.fnm"
+        elif [[ -d "$HOME/Library/Application Support/fnm" ]]; then
+            fnm_root="$HOME/Library/Application Support/fnm"
+        fi
+    fi
+    path=("$fnm_root/aliases/default/bin" "$mise_root/shims" "${path[@]}")
+    # A child shell should retain a project version selected by its parent.
+    if [[ -n "${FNM_MULTISHELL_PATH:-}" && -d "$FNM_MULTISHELL_PATH/bin" ]]; then
+        path=("$FNM_MULTISHELL_PATH/bin" "${path[@]}")
+    fi
+    if [[ -n "${VIRTUAL_ENV:-}" && -d "$VIRTUAL_ENV/bin" ]]; then
+        path=("$VIRTUAL_ENV/bin" "${path[@]}")
+    elif [[ -n "${CONDA_PREFIX:-}" && -d "$CONDA_PREFIX/bin" ]]; then
+        path=("$CONDA_PREFIX/bin" "${path[@]}")
+    fi
+    export PATH
+}
+mac_config_runtime_path
