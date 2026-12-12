@@ -9,3 +9,8 @@ font-family = JetBrainsMono Nerd Font
 font-family-bold = JetBrainsMono Nerd Font
 font-family-italic = JetBrainsMono Nerd Font
 font-family-bold-italic = JetBrainsMono Nerd Font
+
+# Notify about long-running commands even when Ghostty has focus.
+notify-on-command-finish = always
+notify-on-command-finish-action = notify
+notify-on-command-finish-after = 30s

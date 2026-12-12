@@ -1,0 +1,13 @@
+# yazi 主配置
+# 插件由 `ya pkg` 管理（见 package.toml），此文件仅存放需要手写的设置
+
+# git.yazi：注册为 fetcher，让 yazi 主动抓取文件的 git 状态
+[[plugin.prepend_fetchers]]
+url   = "*"
+run   = "git"
+group = "git"
+
+[[plugin.prepend_fetchers]]
+url   = "*/"
+run   = "git"
+group = "git"

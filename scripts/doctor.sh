@@ -128,6 +128,17 @@ for tool in "${TOOLS[@]}"; do
         log_error "TPM 未安装；请运行 ./setup.sh"
         (( FAILED += 1 ))
       fi ;;
+    yazi)
+      for command_name in yazi ya; do
+        if ! command -v "$command_name" >/dev/null; then
+          log_error "缺少 $command_name；请通过 Homebrew 安装 yazi"
+          (( FAILED += 1 ))
+        fi
+      done
+      if [[ ! -f "$YAZI_DIR/plugins/git.yazi/main.lua" ]]; then
+        log_error "Yazi Git 插件未安装；同步配置后运行 ya pkg install"
+        (( FAILED += 1 ))
+      fi ;;
     zsh)
       for config in "$REPO_ROOT"/configs/zsh/{zshenv,zprofile,zshrc}; do
         /bin/zsh -n "$config" || (( FAILED += 1 ))

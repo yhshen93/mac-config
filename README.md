@@ -26,7 +26,7 @@ cd ~/mac-config
 5. 通过 fnm 安装当时最新的 Node.js LTS，通过 mise 安装当时最新稳定版 Go 和 Python，设置为当前用户的默认运行时。
 6. 将 AstroNvim 配置仓库克隆到 Neovim 配置目录，或复用已有的同源仓库。
 7. 将 Homebrew zsh 注册为默认 shell。
-8. 安装 TPM 及 `.tmux.conf` 声明的插件，准备 Sheldon 插件。
+8. 安装 TPM 及 `.tmux.conf` 声明的插件，准备 Sheldon 插件，并按 `package.toml` 安装 Yazi 插件。
 9. 运行 `doctor` 检查软件、配置及运行时结果。
 
 安装 Homebrew 等步骤可能需要系统密码，首次使用应用仍需自行完成登录和 macOS 权限授权。完成后重新打开终端。
@@ -75,6 +75,33 @@ Neovim 软件由 Brewfile 安装。setup 在运行时准备完成后，通过 `s
 
 运行时安装为 Mason 提供 `node`、`npm`、`go`、`python3` 及 Python 的 pip、venv 支持。setup 准备软件、运行时和配置仓库；Neovim 插件、LSP、格式化器和调试器由首次启动 Neovim 时的配置流程安装。完成 setup 后重新打开终端并运行 `nvim`；已有 AstroNvim 配置的机器可执行 `:MasonToolsInstall` 重试缺失工具。
 
+## 终端与文件管理
+
+### Zsh
+
+`.zshenv` 为登录和非登录 zsh 提供 Homebrew、fnm 默认 Node 和 mise shims 的命令路径。`.zprofile` 完成登录环境初始化。`.zshrc` 保留 fnm 的目录切换功能，默认跳过 `mise activate zsh`。Go 和 Python 仍可通过 shims 调用。如需在切换目录时自动加载 mise 环境变量，可参考 [zshrc.local.example](configs/zsh/zshrc.local.example) 在本机启用。
+
+Sheldon 的启动脚本缓存于 `${XDG_CACHE_HOME:-$HOME/.cache}/mac-config/sheldon.zsh`。配置、锁文件或 Sheldon 程序更新后，下次启动会重新生成。自定义 Sheldon 路径或 profile 时直接调用 Sheldon。补全系统在首次启动和每隔 24 小时检查一次，按 Zsh 版本分别保存并编译补全缓存。运行 `./tests/zsh-startup.sh` 可用本机 Sheldon 和临时 HOME 离线验证。
+
+### Ghostty 和 tmux
+
+Ghostty 为运行超过 30 秒的命令发送通知，需要允许 macOS 通知。tmux 新建窗格时继承 Ghostty 集成所需的环境变量。Zsh 通过 tmux 透传命令开始和结束标记，隐藏窗口也能发送。多窗格的事件共用外层终端，同时运行命令时计时可能相互影响。Catppuccin 加载后，重命名窗口的提示框使用左对齐和不透明背景。
+
+### Yazi
+
+文件和目录列表通过 `git.yazi` 显示 Git 状态。`sync yazi` 和 `collect yazi` 只管理 [configs/yazi](configs/yazi) 中的 `init.lua`、`yazi.toml` 和 `package.toml`。配置目录默认为 `~/.config/yazi`，也支持 `YAZI_CONFIG_HOME` 和 `XDG_CONFIG_HOME`。
+
+新机初始化会自动安装锁定的插件。已有机器可先预览链接，确认目标文件可以替换后再同步。
+
+```bash
+./scripts/sync.sh --dry-run yazi
+./scripts/sync.sh yazi
+ya pkg install
+./scripts/doctor.sh yazi
+```
+
+`doctor yazi` 检查配置链接、`yazi` 和 `ya` 命令以及插件入口文件。运行 `./tests/yazi-setup.sh` 可在临时 HOME 离线验证同步和检查逻辑。
+
 ## 目录结构
 
 ```text
@@ -92,7 +119,9 @@ mac-config/
 │   ├── zed-settings.sh         # Zed 配置生成入口
 │   └── merge-jsonc.ts          # 基础配置与本地覆盖合并
 ├── tests/
-│   └── nvim-setup.sh           # Neovim 配置部署离线回归测试
+│   ├── nvim-setup.sh           # Neovim 配置部署离线回归测试
+│   ├── yazi-setup.sh           # Yazi 配置和插件检查
+│   └── zsh-startup.sh          # Zsh 启动和缓存检查
 └── configs/
     ├── zsh/
     ├── git/
@@ -105,6 +134,7 @@ mac-config/
     ├── aerospace/
     ├── lazygit/
     ├── mise/
+    ├── yazi/
     └── zed/
 ```
 
@@ -183,5 +213,3 @@ zsh -lc 'sheldon lock'
 ./scripts/doctor.sh zsh sheldon starship
 exec zsh -l
 ```
-
-`.zshenv` 为登录和非登录 zsh 提供 Homebrew、fnm 默认 Node 和 mise shims 的命令路径，`.zprofile` 完成登录环境初始化，`.zshrc` 激活 fnm / mise 的项目版本切换，并加载交互插件与提示符。

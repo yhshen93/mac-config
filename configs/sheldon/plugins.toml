@@ -5,9 +5,25 @@ shell = "zsh"
 github = "zsh-users/zsh-completions"
 apply = ["fpath", "source"]
 
-# 2) Initialize completion system (must be before fzf-tab)
+# 2) Audit on first use and daily, after zsh-completions and before fzf-tab.
 [plugins.compinit]
-inline = 'autoload -Uz compinit && compinit -C'
+inline = '''
+() {
+  setopt localoptions extendedglob
+  local dump="${ZDOTDIR:-$HOME}/.zcompdump-$ZSH_VERSION"
+  autoload -Uz compinit
+  if [[ -s $dump && -n $dump.checked(#qN.mh-24) ]]; then
+    compinit -C -d "$dump"
+  else
+    # compinit can reuse an unchanged dump without updating its mtime.
+    compinit -i -d "$dump" || return
+    [[ -s $dump ]] && : >| "$dump.checked"
+  fi
+  if [[ -s $dump && ( ! -s $dump.zwc || $dump -nt $dump.zwc ) ]]; then
+    zcompile "$dump" 2>/dev/null || true
+  fi
+}
+'''
 
 # 3) fzf-tab - must be after compinit, before widget-wrapping plugins
 [plugins.fzf-tab]
@@ -29,10 +45,10 @@ github = "zsh-users/zsh-history-substring-search"
 [plugins.ls-colors]
 inline = '''
 if command -v eza &>/dev/null; then
-  alias ls='eza --icons'
-  alias ll='eza -l --icons'
-  alias la='eza -la --icons'
-  alias lt='eza -T --icons'
+  alias ls='eza --icons=auto'
+  alias ll='eza -l --icons=auto'
+  alias la='eza -la --icons=auto'
+  alias lt='eza -T --icons=auto'
 else
   export CLICOLOR=1
   export LSCOLORS="ExFxCxDxBxegedabagacad"

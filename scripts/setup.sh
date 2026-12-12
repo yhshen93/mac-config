@@ -15,7 +15,7 @@ usage() {
 用法: ./setup.sh [--dry-run]
       ./scripts/setup.sh [--dry-run]
 
-安装 Brewfile 软件、同步配置并安装 tmux / Sheldon 插件。
+安装 Brewfile 软件、同步配置并安装 tmux / Sheldon / Yazi 插件。
 安装并设置默认 Node LTS、Go/Python 最新稳定版；不配置公司认证。
 缺失时克隆 Neovim 配置，已有同源仓库直接复用。
 
@@ -51,6 +51,7 @@ if $DRY_RUN; then
   log_info "[dry-run] 将 Homebrew zsh 注册为默认 shell（需要时使用 sudo / chsh）"
   log_info "[dry-run] 缺失时克隆 TPM，然后执行 ~/.tmux/plugins/tpm/bin/install_plugins"
   log_info "[dry-run] 执行 sheldon lock --update"
+  log_info "[dry-run] 执行 ya pkg install，按 package.toml 安装 Yazi 插件"
   log_info "[dry-run] 执行 scripts/doctor.sh 验收"
   exit 0
 fi
@@ -140,6 +141,9 @@ log_info "安装 tmux 插件..."
 
 log_info "安装或更新 Sheldon 插件..."
 sheldon lock --update
+
+log_info "按 package.toml 安装 Yazi 插件..."
+ya pkg install
 
 log_info "检查初始化结果..."
 /bin/zsh "${SCRIPT_DIR}/doctor.sh"

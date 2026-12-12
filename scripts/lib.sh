@@ -4,13 +4,14 @@
 : "${REPO_ROOT:?REPO_ROOT must be set}"
 STATE_DIR="${MAC_CONFIG_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/mac-config}"
 ZED_GENERATED="$STATE_DIR/zed/settings.json"
+YAZI_DIR="${YAZI_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/yazi}"
 
 log_info() { print -r -- "[INFO] $*"; }
 log_warn() { print -r -- "[WARN] $*" >&2; }
 log_error() { print -r -- "[ERROR] $*" >&2; }
 
 typeset -A ZSH_MAP GIT_MAP SSH_MAP TMUX_MAP SHELDON_MAP STARSHIP_MAP
-typeset -A ALACRITTY_MAP GHOSTTY_MAP AEROSPACE_MAP LAZYGIT_MAP ZED_MAP MISE_MAP
+typeset -A ALACRITTY_MAP GHOSTTY_MAP AEROSPACE_MAP LAZYGIT_MAP ZED_MAP MISE_MAP YAZI_MAP
 ZSH_MAP=(
   configs/zsh/zshenv "$HOME/.zshenv"
   configs/zsh/zprofile "$HOME/.zprofile"
@@ -36,12 +37,17 @@ ZED_MAP=(
   scripts/zed-settings.sh "$HOME/.local/bin/zed-settings"
 )
 MISE_MAP=(configs/mise/config.toml "$HOME/.config/mise/config.toml")
+YAZI_MAP=(
+  configs/yazi/init.lua "$YAZI_DIR/init.lua"
+  configs/yazi/yazi.toml "$YAZI_DIR/yazi.toml"
+  configs/yazi/package.toml "$YAZI_DIR/package.toml"
+)
 
 typeset -A TOOL_MAPS
 TOOL_MAPS=(
   zsh ZSH_MAP git GIT_MAP ssh SSH_MAP tmux TMUX_MAP sheldon SHELDON_MAP
   starship STARSHIP_MAP alacritty ALACRITTY_MAP ghostty GHOSTTY_MAP
-  aerospace AEROSPACE_MAP lazygit LAZYGIT_MAP zed ZED_MAP mise MISE_MAP
+  aerospace AEROSPACE_MAP lazygit LAZYGIT_MAP zed ZED_MAP mise MISE_MAP yazi YAZI_MAP
 )
 ALL_TOOLS=("${(@ok)TOOL_MAPS}")
 

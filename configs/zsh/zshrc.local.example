@@ -1,3 +1,6 @@
 # Copy to ~/.zshrc.local for interactive settings specific to this Mac.
 # This file is loaded after plugins, tool integrations and the prompt.
 # alias projects='cd ~/projects'
+
+# Optional: enable mise's interactive environment hooks in addition to shims.
+# if (( $+commands[mise] )); then eval "$(mise activate zsh)"; fi

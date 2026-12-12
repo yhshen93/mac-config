@@ -50,8 +50,10 @@ sync_file() {
 FAILED=0
 for tool in "${TOOLS[@]}"; do
   case "$tool" in
-    aerospace|alacritty|ghostty|lazygit|mise|sheldon|zed)
-      if ! prepare_config_directory "$HOME/.config/$tool"; then
+    aerospace|alacritty|ghostty|lazygit|mise|sheldon|yazi|zed)
+      config_dir="$HOME/.config/$tool"
+      [[ "$tool" == yazi ]] && config_dir="${YAZI_DIR:a}"
+      if ! prepare_config_directory "$config_dir"; then
         (( FAILED += 1 ))
         continue
       fi ;;

@@ -1,12 +1,59 @@
-if command -v sheldon >/dev/null 2>&1; then
-    eval "$(sheldon source)"
+# Nested shells (including tmux panes) don't get Ghostty's automatic injection.
+if [[ -n ${GHOSTTY_RESOURCES_DIR:-} && -r "$GHOSTTY_RESOURCES_DIR/shell-integration/zsh/ghostty-integration" ]]; then
+    (( ${+_ghostty_state} )) || source "$GHOSTTY_RESOURCES_DIR/shell-integration/zsh/ghostty-integration"
+
+    # tmux consumes bare OSC 133 markers. Forward command boundaries to
+    # Ghostty as well, without sending command text or terminal output.
+    if [[ -n ${TMUX:-} && -t 1 ]]; then
+        autoload -Uz add-zsh-hook
+        _mac_config_command_start() {
+            print -rn -- $'\ePtmux;\e\e]133;C\a\e\\'
+            typeset -g _mac_config_command_running=1
+        }
+        _mac_config_command_finish() {
+            local exit_code=$?
+            (( ${+_mac_config_command_running} )) || return 0
+            unset _mac_config_command_running
+            print -rn -- $'\ePtmux;\e\e]133;D;'"$exit_code"$'\a\e\\'
+        }
+        add-zsh-hook preexec _mac_config_command_start
+        add-zsh-hook precmd _mac_config_command_finish
+    fi
 fi
 
-# history-substring-search keybindings (must be after plugin load)
+if (( $+commands[sheldon] )); then
+    # Keep generated code separate from other dotfile sets. Custom Sheldon
+    # profiles and paths bypass the cache so they never share plugin lists.
+    _sheldon_cache="${XDG_CACHE_HOME:-$HOME/.cache}/mac-config/sheldon.zsh"
+    _sheldon_config="${XDG_CONFIG_HOME:-$HOME/.config}/sheldon/plugins.toml"
+    _sheldon_lock="${XDG_DATA_HOME:-$HOME/.local/share}/sheldon/plugins.lock"
+    if [[ -n ${SHELDON_PROFILE:-}${SHELDON_CONFIG_FILE:-}${SHELDON_CONFIG_DIR:-}${SHELDON_DATA_DIR:-} ]]; then
+        eval "$(sheldon source)"
+    elif [[ -s $_sheldon_cache && -f $_sheldon_config && -f $_sheldon_lock &&
+            ! $_sheldon_config -nt $_sheldon_cache && ! $_sheldon_lock -nt $_sheldon_cache &&
+            ! $commands[sheldon] -nt $_sheldon_cache ]]; then
+        source "$_sheldon_cache"
+    elif _sheldon_init="$(sheldon source)" && [[ -n $_sheldon_init ]]; then
+        # Publish only a complete script. A read-only cache must not block startup.
+        if mkdir -p "${_sheldon_cache:h}" 2>/dev/null &&
+            _sheldon_tmp="$(mktemp "$_sheldon_cache.XXXXXX" 2>/dev/null)"; then
+            { print -r -- "$_sheldon_init" >| "$_sheldon_tmp" &&
+                mv -f "$_sheldon_tmp" "$_sheldon_cache" } || rm -f "$_sheldon_tmp"
+        fi
+        eval "$_sheldon_init"
+    fi
+    unset _sheldon_cache _sheldon_config _sheldon_lock _sheldon_init _sheldon_tmp
+fi
+
+# Terminals can send either CSI or SS3 cursor keys.
 if (( $+functions[history-substring-search-up] )); then
     bindkey '^[[A' history-substring-search-up
     bindkey '^[[B' history-substring-search-down
+    bindkey '^[OA' history-substring-search-up
+    bindkey '^[OB' history-substring-search-down
 fi
+bindkey '^R' history-incremental-search-backward
+bindkey '^S' history-incremental-search-forward
 
 if command -v nvim >/dev/null 2>&1; then
     alias vim="nvim"
@@ -15,11 +62,7 @@ else
     export EDITOR=vim
 fi
 
-# mise manages the default Go/Python versions and project-specific overrides.
-if command -v mise >/dev/null 2>&1; then
-    eval "$(mise activate zsh)"
-fi
-
+# .zshenv already adds mise shims. Avoid a mise hook on every prompt.
 # Node versions remain managed by fnm, including directory changes.
 if command -v fnm >/dev/null 2>&1; then
     eval "$(fnm env --use-on-cd --shell zsh)"
