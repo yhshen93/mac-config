@@ -44,13 +44,13 @@ if $DRY_RUN; then
   log_info "[dry-run] 先修复 zsh、Sheldon 和 Starship 配置链接，避免软件安装失败阻塞 shell 配置迁移"
   /bin/zsh "${SCRIPT_DIR}/sync.sh" --dry-run zsh sheldon starship
   log_info "[dry-run] 从 PATH、/opt/homebrew/bin/brew、/usr/local/bin/brew 查找 Homebrew，缺失时安装"
-  log_info "[dry-run] 从 $BREWFILE 读取 tap，添加并信任后执行 brew bundle install / check"
+  log_info "[dry-run] 检查 ${BREWFILE}，仅在缺少依赖时添加并信任 tap、安装缺失软件，不主动升级"
   /bin/zsh "${SCRIPT_DIR}/sync.sh" --dry-run
   /bin/bash "${SCRIPT_DIR}/runtimes.sh" --dry-run
   /bin/bash "${SCRIPT_DIR}/nvim.sh" --dry-run
   log_info "[dry-run] 将 Homebrew zsh 注册为默认 shell（需要时使用 sudo / chsh）"
   log_info "[dry-run] 缺失时克隆 TPM，然后执行 ~/.tmux/plugins/tpm/bin/install_plugins"
-  log_info "[dry-run] 执行 sheldon lock --update"
+  log_info "[dry-run] 执行 sheldon lock --update，更新失败时用 sheldon lock 安装缺失插件"
   log_info "[dry-run] 执行 ya pkg install，按 package.toml 安装 Yazi 插件"
   log_info "[dry-run] 执行 scripts/doctor.sh 验收"
   exit 0
@@ -87,20 +87,38 @@ else
   BREW="$(find_brew)"
 fi
 eval "$("$BREW" shellenv)"
+brew_prefix="$("$BREW" --prefix)"
 
-# Tap 只在 Brewfile 声明；旧版 Homebrew 没有 trust 命令时仅执行 tap。
-tap_list="$("$BREW" bundle list --tap --file="$BREWFILE")"
-while IFS= read -r tap_name; do
-  [[ -n "$tap_name" ]] || continue
-  "$BREW" tap "$tap_name"
-  if "$BREW" help trust &>/dev/null; then
-    "$BREW" trust --tap "$tap_name"
+check_bundle() {
+  HOMEBREW_NO_AUTO_UPDATE=1 "$BREW" bundle check --no-upgrade --verbose --file="$BREWFILE"
+}
+
+# 已满足依赖时无需写入 Homebrew，连列出 tap 都可能触发自动更新。
+if bundle_status="$(check_bundle 2>&1)"; then
+  log_skip "Brewfile 依赖已全部安装"
+else
+  lock_dir="$brew_prefix/var/homebrew/locks"
+  if [[ -d "$lock_dir" && ! -w "$lock_dir" ]]; then
+    printf '%s\n' "$bundle_status" >&2
+    log_error "Homebrew 锁目录不可写: $lock_dir"
+    log_error "请使用管理该 Homebrew 的账号安装 Brewfile 依赖，再重新运行 ./setup.sh"
+    exit 1
   fi
-done <<< "$tap_list"
 
-log_info "通过 Brewfile 安装软件..."
-"$BREW" bundle install --file="$BREWFILE"
-"$BREW" bundle check --file="$BREWFILE"
+  # Tap 只在 Brewfile 声明；旧版 Homebrew 没有 trust 命令时仅执行 tap。
+  tap_list="$(HOMEBREW_NO_AUTO_UPDATE=1 "$BREW" bundle list --tap --file="$BREWFILE")"
+  while IFS= read -r tap_name; do
+    [[ -n "$tap_name" ]] || continue
+    "$BREW" tap "$tap_name"
+    if "$BREW" help trust &>/dev/null; then
+      "$BREW" trust --tap "$tap_name"
+    fi
+  done <<< "$tap_list"
+
+  log_info "通过 Brewfile 安装缺失软件..."
+  "$BREW" bundle install --no-upgrade --file="$BREWFILE"
+  check_bundle
+fi
 
 log_info "同步配置..."
 /bin/zsh "${SCRIPT_DIR}/sync.sh"
@@ -111,7 +129,7 @@ log_info "安装默认语言运行时..."
 log_info "初始化 Neovim 配置..."
 /bin/bash "${SCRIPT_DIR}/nvim.sh"
 
-target_zsh="$("$BREW" --prefix)/bin/zsh"
+target_zsh="$brew_prefix/bin/zsh"
 if [[ ! -x "$target_zsh" ]]; then
   log_error "未找到 Homebrew zsh: $target_zsh"
   exit 1
@@ -140,7 +158,10 @@ log_info "安装 tmux 插件..."
 "$TPM_DIR/bin/install_plugins"
 
 log_info "安装或更新 Sheldon 插件..."
-sheldon lock --update
+if ! sheldon lock --update; then
+  printf '[WARN] Sheldon 更新失败，尝试复用本地插件并安装缺失项。\n' >&2
+  sheldon lock
+fi
 
 log_info "按 package.toml 安装 Yazi 插件..."
 ya pkg install

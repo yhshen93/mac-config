@@ -24,7 +24,7 @@ if (( ${#TOOLS} == 0 )); then
       if [[ -x "$candidate" ]]; then brew_command="$candidate"; break; fi
     done
   fi
-  if [[ -z "$brew_command" ]] || ! HOMEBREW_NO_AUTO_UPDATE=1 "$brew_command" bundle check --file="$REPO_ROOT/Brewfile"; then
+  if [[ -z "$brew_command" ]] || ! HOMEBREW_NO_AUTO_UPDATE=1 "$brew_command" bundle check --no-upgrade --file="$REPO_ROOT/Brewfile"; then
     log_error "Brewfile 依赖未全部安装"
     (( FAILED += 1 ))
   fi

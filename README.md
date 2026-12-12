@@ -21,7 +21,7 @@ cd ~/mac-config
 
 1. 先同步 zsh、Sheldon 和 Starship 配置，修复旧布局留下的链接。
 2. 检查并安装 Homebrew，识别 Apple Silicon 或 Intel 的安装路径。
-3. 从 `Brewfile` 读取 tap 和软件声明，安装并检查依赖。
+3. 检查 `Brewfile` 依赖。缺少依赖时添加并信任清单中的 tap，安装缺失软件并复查。
 4. 将其余配置源文件逐个链接到用户目录，直接移除需要替换的旧配置，不创建备份。
 5. 通过 fnm 安装当时最新的 Node.js LTS，通过 mise 安装当时最新稳定版 Go 和 Python，设置为当前用户的默认运行时。
 6. 将 AstroNvim 配置仓库克隆到 Neovim 配置目录，或复用已有的同源仓库。
@@ -36,6 +36,8 @@ cd ~/mac-config
 ## 软件与运行时
 
 软件清单以 [Brewfile](Brewfile) 为准，包含现有终端、编辑器、窗口管理工具，以及通用 CLI 和 AI 工具。字体只安装 JetBrains Mono Nerd Font。Bifrost、Zellij 和 OpenCode 不在安装与配置管理范围内。
+
+setup 和 doctor 使用 `brew bundle check --no-upgrade` 检查安装状态。依赖齐全时，setup 跳过 Homebrew 更新和安装。需要补装时使用 `brew bundle install --no-upgrade`，不主动升级已有软件。若提示 Homebrew 锁目录不可写，请使用管理该 Homebrew 的账号在仓库目录执行 `brew bundle install --no-upgrade`，再切回当前账号运行 `./setup.sh`。
 
 Alacritty 不再通过 Homebrew 安装；仓库保留其配置供手动安装时使用。已通过 Homebrew 安装的旧版本可用 `brew uninstall --cask alacritty` 移除。
 
@@ -81,6 +83,8 @@ Neovim 软件由 Brewfile 安装。setup 在运行时准备完成后，通过 `s
 
 `.zshenv` 为登录和非登录 zsh 提供 Homebrew、fnm 默认 Node 和 mise shims 的命令路径。`.zprofile` 完成登录环境初始化。`.zshrc` 保留 fnm 的目录切换功能，默认跳过 `mise activate zsh`。Go 和 Python 仍可通过 shims 调用。如需在切换目录时自动加载 mise 环境变量，可参考 [zshrc.local.example](configs/zsh/zshrc.local.example) 在本机启用。
 
+setup 执行 `sheldon lock --update` 更新插件。更新失败时会发出警告，再执行 `sheldon lock` 复用本地插件并安装缺失项。若仍失败，初始化会停止。
+
 Sheldon 的启动脚本缓存于 `${XDG_CACHE_HOME:-$HOME/.cache}/mac-config/sheldon.zsh`。配置、锁文件或 Sheldon 程序更新后，下次启动会重新生成。自定义 Sheldon 路径或 profile 时直接调用 Sheldon。补全系统在首次启动和每隔 24 小时检查一次，按 Zsh 版本分别保存并编译补全缓存。运行 `./tests/zsh-startup.sh` 可用本机 Sheldon 和临时 HOME 离线验证。
 
 ### Ghostty 和 tmux
@@ -119,6 +123,7 @@ mac-config/
 │   ├── zed-settings.sh         # Zed 配置生成入口
 │   └── merge-jsonc.ts          # 基础配置与本地覆盖合并
 ├── tests/
+│   ├── setup.sh                # Homebrew 依赖检查、安装与 Sheldon 更新失败处理
 │   ├── nvim-setup.sh           # Neovim 配置部署离线回归测试
 │   ├── yazi-setup.sh           # Yazi 配置和插件检查
 │   └── zsh-startup.sh          # Zsh 启动和缓存检查
